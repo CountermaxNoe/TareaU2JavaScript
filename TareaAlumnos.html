@@ -1,0 +1,322 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title>Tarea Calificación Alumnos</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: whitesmoke;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            color: black;
+            margin-bottom: 20px;
+        }
+
+        #formagregar {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+            #formagregar input[type="text"] {
+                flex: 1;
+                padding: 10px;
+                border: 2px solid #ddd;
+                border-radius: 5px;
+                font-size: 16px;
+            }
+
+                #formagregar input[type="text"]:focus {
+                    border-color: #3498db;
+                    outline: none;
+                }
+
+            #formagregar button {
+                padding: 10px 20px;
+                background-color: #27ae60;
+                color: white;
+                border: none;
+                border-radius: 5px;
+                font-size: 16px;
+            }
+
+                #formagregar button:hover {
+                    background-color: #219a52;
+                }
+
+        #tablaalumnos {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+            #tablaalumnos th, #tablaalumnos td {
+                padding: 12px;
+                text-align: left;
+                border-bottom: 1px solid #eee;
+            }
+
+            #tablaalumnos th {
+                background-color: #34495e;
+                color: white;
+                font-weight: bold;
+            }
+
+        .aprobado {
+            background-color: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .reprobado {
+            background-color: #fadbd8;
+            color: #e74c3c;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+            input[type="number"]:focus {
+                border-color: #3498db;
+                outline: none;
+            }
+
+        button.eliminar {
+            padding: 8px 12px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            button.eliminar:hover {
+                background-color: #c0392b;
+            }
+
+        #promedio {
+            text-align: center;
+            font-size: 20px;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        #mensajeerror {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 10px;
+            font-weight: bold;
+            padding: 10px;
+            background-color: #fdf2f2;
+            border: 1px solid #e74c3c;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 600px) {
+            #formagregar {
+                flex-direction: column;
+            }
+
+                #formagregar input[type="text"] {
+                    width: 100%;
+                }
+
+            #tablaalumnos th, #tablaalumnos td {
+                padding: 8px;
+                font-size: 14px;
+            }
+
+            input[type="number"] {
+                width: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Gestión de Calificaciones</h1>
+
+    <form id="formagregar">
+        <input type="text" id="nombrealumno" placeholder="Nombre del alumno" required>
+        <button type="submit">Agregar</button>
+    </form>
+
+    <table id="tablaalumnos">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Calificación</th>
+                <th>Estatus</th>
+                <th>Opcion</th>
+            </tr>
+        </thead>
+        <tbody id="listaalumnos">
+
+        </tbody>
+    </table>
+
+    <div id="promedio"></div>
+    <div id="mensajeerror"></div>
+
+    <script>
+        const alumnos = [];
+
+        const formAgregar = document.getElementById("formagregar");
+        const inputNombre = document.getElementById("nombrealumno");
+        const listaAlumnos = document.getElementById("listaalumnos");
+        const divPromedio = document.getElementById("promedio");
+        const divMensajeError = document.getElementById("mensajeerror");
+
+        function nombreExiste(nombre) {
+            return alumnos.some(alumno => alumno.nombre.toLowerCase() === nombre.toLowerCase());
+        }
+
+        function mostrarError(mensaje) {
+            divMensajeError.textContent = mensaje;
+            setTimeout(() => divMensajeError.textContent = "", 5000);
+        }
+
+        function limpiarMensajes() {
+            divMensajeError.textContent = "";
+        }
+
+        formAgregar.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const nombre = inputNombre.value.trim();
+
+            if (!nombre) {
+                mostrarError("El nombre no puede estar vacío.");
+                return;
+            }
+
+            if (nombreExiste(nombre)) {
+                mostrarError("El nombre ya existe. No se permiten duplicados.");
+                return;
+            }
+
+            alumnos.push({ nombre, calificacion: null });
+            inputNombre.value = "";
+            actualizarTabla();
+            limpiarMensajes();
+        });
+
+        function eliminarAlumno(index) {
+            alumnos.splice(index, 1);
+            actualizarTabla();
+        }
+
+        function actualizarCalificacion(index, valor) {
+            let calif = parseFloat(valor);
+            if (isNaN(calif) || calif < 0 || calif > 100) {
+                mostrarError("La calificación debe estar entre 0 y 100.");
+                return null;
+            }
+            alumnos[index].calificacion = calif;
+            calcularPromedio();
+            return calif;
+        }
+
+        function calcularPromedio() {
+            const todosTienenCalif = alumnos.every(alumno => alumno.calificacion !== null);
+            if (!todosTienenCalif) {
+                divPromedio.textContent = "";
+                mostrarError("Deben completarse todas las calificaciones para calcular el promedio.");
+                return;
+            }
+
+            const suma = alumnos.reduce((acc, alumno) => acc + alumno.calificacion, 0);
+            const promedio = (suma / alumnos.length).toFixed(2);
+            divPromedio.textContent = `Promedio del grupo: ${promedio}`;
+            limpiarMensajes();
+        }
+
+        function actualizarTabla() {
+            listaAlumnos.innerHTML = "";
+            alumnos.forEach((alumno, index) => {
+                const fila = document.createElement("tr");
+
+                const tdNombre = document.createElement("td");
+                tdNombre.textContent = alumno.nombre;
+                fila.appendChild(tdNombre);
+
+                const tdCalif = document.createElement("td");
+                const inputCalif = document.createElement("input");
+                inputCalif.type = "number";
+                inputCalif.min = 0;
+                inputCalif.max = 100;
+                inputCalif.step = "0.01";
+                if (alumno.calificacion !== null) inputCalif.value = alumno.calificacion;
+                inputCalif.addEventListener("change", (e) => {
+                    const nuevoValor = actualizarCalificacion(index, e.target.value);
+                    if (nuevoValor !== null) {
+                        e.target.value = nuevoValor;
+                        actualizarEstatusFila(fila, nuevoValor);
+                    } else {
+                        e.target.value = "";
+                        actualizarEstatusFila(fila, null);
+                    }
+                });
+                tdCalif.appendChild(inputCalif);
+                fila.appendChild(tdCalif);
+
+                const tdEstatus = document.createElement("td");
+                tdEstatus.textContent = alumno.calificacion !== null
+                    ? (alumno.calificacion >= 70 ? "Aprobado" : "Reprobado")
+                    : "Pendiente";
+                fila.appendChild(tdEstatus);
+
+                const tdAcciones = document.createElement("td");
+                const btnEliminar = document.createElement("button");
+                btnEliminar.classList.add("eliminar");
+                btnEliminar.textContent = "Eliminar";
+                btnEliminar.addEventListener("click", () => eliminarAlumno(index));
+                tdAcciones.appendChild(btnEliminar);
+                fila.appendChild(tdAcciones);
+
+                actualizarEstatusFila(fila, alumno.calificacion);
+
+                listaAlumnos.appendChild(fila);
+            });
+            calcularPromedio();
+        }
+
+        function actualizarEstatusFila(fila, calif) {
+            const tdEstatus = fila.children[2];
+            if (calif === null) {
+                tdEstatus.textContent = "Pendiente";
+                fila.classList.remove("aprobado", "reprobado");
+            } else if (calif >= 70) {
+                tdEstatus.textContent = "Aprobado";
+                fila.classList.add("aprobado");
+                fila.classList.remove("reprobado");
+            } else {
+                tdEstatus.textContent = "Reprobado";
+                fila.classList.add("reprobado");
+                fila.classList.remove("aprobado");
+            }
+        }
+        actualizarTabla();
+    </script>
+</body>
+</html>
